@@ -83,7 +83,6 @@ in
             machine.wait_until_succeeds("pgrep -u alice firefox", timeout=60)
             machine.wait_for_text("Ctrl")
             machine.screenshot("guide")
-            print(machine.succeed("cat /home/alice/.config/kglobalshortcutsrc"))
             machine.succeed("pkill -u alice firefox")
 
         def opens(keys, proc):
@@ -103,6 +102,22 @@ in
             machine.succeed("pkill -u alice -f dolphin")
             opens("meta_l-shift-s", "spectacle")
             machine.succeed("pkill -u alice -f spectacle")
-            opens("meta_l-l", "kscreenlocker_greet")
+            machine.send_key("meta_l-l")
+            machine.wait_until_succeeds(
+                "loginctl show-session $(loginctl show-user alice -p Display --value) -p LockedHint --value | grep -qx yes",
+                timeout=60,
+            )
+
+        with subtest("the guide's other shortcuts are the session's"):
+            keys = machine.succeed("cat /home/alice/.config/kglobalshortcutsrc")
+            for line in [
+                "Show Desktop=Meta+D,",
+                "Window Quick Tile Left=Meta+Left,",
+                "Window Quick Tile Right=Meta+Right,",
+                "show-on-mouse-pos=Meta+V,",
+                "Lock Session=Meta+L",
+            ]:
+                assert line in keys, f"no {line!r} in kglobalshortcutsrc"
+            machine.succeed("grep -qx 'X-KDE-Shortcuts=Meta+[.],.*' /run/current-system/sw/share/kglobalaccel/org.kde.plasma.emojier.desktop")
       '';
     }
