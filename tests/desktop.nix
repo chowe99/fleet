@@ -91,7 +91,7 @@ in
             machine.sleep(3)
             machine.send_key("ret")
             machine.wait_until_succeeds("pgrep -u alice firefox", timeout=60)
-            machine.wait_for_text("Ctrl")
+            machine.wait_for_text("Where your apps")
             machine.screenshot("guide")
             # Only the guide: no first-run tab next to it, no data-reporting banner over it.
             screen = machine.get_screen_text()
