@@ -30,9 +30,6 @@
     programs.firefox.policies = {
       BlockAboutConfig = true;
       DisablePrivateBrowsing = true;
-      DisableTelemetry = true;
-      DisableFirefoxStudies = true;
-      DontCheckDefaultBrowser = true;
       ExtensionSettings."*".installation_mode = "blocked";
       Homepage = {
         URL = lib.mkDefault "https://www.school.example/"; # placeholder: set your school's homepage

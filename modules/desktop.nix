@@ -75,6 +75,15 @@ in {
 
   programs.firefox = {
     enable = true;
+    # Opens straight to the page asked for: no welcome or what's-new tab, no data-reporting
+    # banner, no default-browser question.
+    policies = {
+      OverrideFirstRunPage = "";
+      OverridePostUpdatePage = "";
+      DisableTelemetry = true;
+      DisableFirefoxStudies = true;
+      DontCheckDefaultBrowser = true;
+    };
     preferences = {
       "spellchecker.dictionary_path" = "/run/current-system/sw/share/hunspell";
       "spellchecker.dictionary" = "en-AU";
