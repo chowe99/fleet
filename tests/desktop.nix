@@ -83,6 +83,10 @@ in
             machine.wait_until_succeeds("pgrep -u alice firefox", timeout=60)
             machine.wait_for_text("Ctrl")
             machine.screenshot("guide")
+            # Only the guide: no first-run tab next to it, no data-reporting banner over it.
+            screen = machine.get_screen_text()
+            for unwanted in ("Problem loading", "sends some data"):
+                assert unwanted not in screen, f"{unwanted!r} on screen: {screen}"
             machine.succeed("pkill -u alice firefox")
 
         def opens(keys, proc):
