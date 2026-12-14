@@ -34,6 +34,12 @@
         flakeUrlTemplate = "https://fleet.codered.lol/api/v1/config/{rev}.tar.gz";
         # flake = "git+https://git.school.example/it/fleet"; # optional fallback if the template is unset
       };
+      # Updates download from CodeRed's update cache (Sydney) first; cache.nixos.org stays the fallback.
+      # A PC only accepts what that key signed.
+      nix.settings = {
+        extra-substituters = ["https://cache.fleet.codered.lol"];
+        extra-trusted-public-keys = ["cache.fleet.codered.lol-1:RLwLIwe7rrRyafl35hMUV3HEkBTptq9KeE5NkRPknc4="];
+      };
     };
     # mkForce: a group's own homepage beats the panel-wide one in fleet-settings.json.
     homepage = url: {programs.firefox.policies.Homepage.URL = lib.mkForce url;};
