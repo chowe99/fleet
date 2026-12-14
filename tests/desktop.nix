@@ -7,10 +7,11 @@
   pkgs,
 }: let
   # The school profile gives Chromium the same lockdown and homepage as Firefox (evaluated, no VM).
-  school = (self.lib.mkFleet {
-    groups.lab.profile = "school";
-    settings = builtins.fromJSON (builtins.readFile ./fixtures/fleet-settings.json);
-  }).lab.config.programs.chromium;
+  school =
+    (self.lib.mkFleet {
+      groups.lab.profile = "school";
+      settings = builtins.fromJSON (builtins.readFile ./fixtures/fleet-settings.json);
+    }).lab.config.programs.chromium;
 in
   assert school.enable;
   assert school.homepageLocation == "https://portal.school.example/";
@@ -52,11 +53,15 @@ in
                 got = machine.succeed(f"fc-match -f '%{{family}}' '{asked}'")
                 assert want in got, f"{asked} -> {got!r}, expected {want}"
 
-        with subtest("the getting-started guide is a start-menu entry that opens a page"):
+        with subtest("the getting-started guide is a start-menu entry, and the apps it names exist"):
             entry = "/run/current-system/sw/share/applications/fleet-getting-started.desktop"
             machine.succeed(f"grep -qx 'Name=Getting Started' {entry}")
-            page = machine.succeed(f"sed -n 's|^Exec=xdg-open ||p' {entry}").strip()
+            page = machine.succeed(f"sed -n 's|^Exec=.* ||p' {entry}").strip()
             machine.succeed(f"grep -q 'Ctrl.*Shift.*Esc' {page}")
+            machine.succeed(
+                "command -v firefox chromium soffice dolphin spectacle plasma-systemmonitor "
+                "kwrite okular gwenview ark systemsettings"
+            )
 
         machine.wait_until_succeeds("pgrep -u alice plasmashell", timeout=300)
         machine.sleep(20)
@@ -68,11 +73,18 @@ in
             )
             assert "chromium-ok" in dom, dom
 
-        with subtest("the start menu lists the guide"):
+        with subtest("the guide is pinned in the start menu and opens in Firefox"):
             machine.send_key("meta_l")
             machine.wait_for_text("Getting")
             machine.screenshot("start-menu")
-            machine.send_key("esc")
+            machine.send_chars("Getting Started")
+            machine.sleep(3)
+            machine.send_key("ret")
+            machine.wait_until_succeeds("pgrep -u alice firefox", timeout=60)
+            machine.wait_for_text("Ctrl")
+            machine.screenshot("guide")
+            print(machine.succeed("cat /home/alice/.config/kglobalshortcutsrc"))
+            machine.succeed("pkill -u alice firefox")
 
         def opens(keys, proc):
             deadline = time.time() + 120
