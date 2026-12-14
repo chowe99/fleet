@@ -41,6 +41,26 @@
       };
     };
 
+    # Chromium gets Firefox's lockdown and homepage, so students can't use it to get around them.
+    programs.chromium = let
+      home = config.programs.firefox.policies.Homepage.URL;
+    in {
+      enable = true;
+      homepageLocation = home;
+      extraOpts = {
+        IncognitoModeAvailability = 1; # no private windows
+        BrowserGuestModeEnabled = false;
+        BrowserAddPersonEnabled = false;
+        ExtensionInstallBlocklist = ["*"];
+        URLBlocklist = ["chrome://flags"]; # Chromium's about:config
+        MetricsReportingEnabled = false;
+        DefaultBrowserSettingEnabled = false;
+        HomepageIsNewTabPage = false;
+        RestoreOnStartup = 4; # open these pages
+        RestoreOnStartupURLs = [home];
+      };
+    };
+
     # KDE Kiosk: widgets, panels and the wallpaper stay as deployed.
     environment.etc."xdg/kdeglobals".text = ''
       [KDE Action Restrictions][$i]

@@ -20,6 +20,37 @@
       };
     })} $dir/metadata.json
   '';
+
+  # Microsoft's open-source stand-in for Segoe UI, the Windows interface font.
+  selawik = pkgs.stdenvNoCC.mkDerivation rec {
+    pname = "selawik";
+    version = "1.01";
+    src = pkgs.fetchzip {
+      url = "https://github.com/microsoft/Selawik/releases/download/${version}/Selawik_Release.zip";
+      hash = "sha256-BbjXJ8HFXrRklMOnGXyZIZeQ5Oksda4AqQXHmNqN6AQ=";
+      stripRoot = false;
+    };
+    installPhase = "install -Dm644 *.ttf -t $out/share/fonts/truetype";
+    meta.license = lib.licenses.ofl;
+  };
+
+  # Ctrl+Shift+Esc opens System Monitor, as it opens Task Manager on Windows. kglobalaccel takes
+  # an app's default shortcuts from share/kglobalaccel; this copy wins over the package's own.
+  taskManagerKeys = lib.hiPrio (pkgs.runCommand "fleet-task-manager-keys" {} ''
+    f=share/kglobalaccel/org.kde.plasma-systemmonitor.desktop
+    install -Dm644 ${pkgs.kdePackages.plasma-systemmonitor}/$f $out/$f
+    sed -i 's/^X-KDE-Shortcuts=.*/X-KDE-Shortcuts=Ctrl+Shift+Esc,Meta+Esc/' $out/$f
+  '');
+
+  # Where everything is, for people coming from Windows. Pinned in the start menu (desktop-layout.js).
+  guide = pkgs.makeDesktopItem {
+    name = "fleet-getting-started";
+    desktopName = "Getting Started";
+    comment = "Where everything is, coming from Windows";
+    icon = "help-about";
+    exec = "xdg-open ${./getting-started.html}";
+    categories = ["Utility"];
+  };
 in {
   imports = [./hardening.nix];
 
@@ -30,6 +61,10 @@ in {
 
   environment.systemPackages = [
     layout
+    taskManagerKeys
+    guide
+    pkgs.chromium
+    pkgs.xdg-utils
     pkgs.libreoffice-qt
     pkgs.hunspellDicts.en_AU
   ];
@@ -46,8 +81,24 @@ in {
     };
   };
 
-  # Metric-compatible stand-ins so Office documents keep their layout.
-  fonts.packages = [pkgs.liberation_ttf pkgs.carlito pkgs.caladea];
+  # Files open in the app the guide names, not whichever browser claims the type.
+  xdg.mime.defaultApplications =
+    lib.genAttrs ["text/html" "x-scheme-handler/http" "x-scheme-handler/https"] (_: "firefox.desktop")
+    // lib.genAttrs ["application/pdf"] (_: "org.kde.okular.desktop")
+    // lib.genAttrs (map (t: "image/" + t) ["jpeg" "png" "gif" "webp" "bmp" "tiff"]) (_: "org.kde.gwenview.desktop")
+    // lib.genAttrs ["application/zip"] (_: "org.kde.ark.desktop");
+
+  # Metric-compatible stand-ins so Office documents keep their layout. fontconfig already maps
+  # Calibri, Cambria, Arial, Times New Roman and Courier New to these; Segoe UI and Consolas it doesn't.
+  fonts.packages = [pkgs.liberation_ttf pkgs.carlito pkgs.caladea selawik];
+  fonts.fontconfig.localConf = ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <alias binding="same"><family>Segoe UI</family><accept><family>Selawik</family></accept></alias>
+      <alias binding="same"><family>Consolas</family><accept><family>Liberation Mono</family></accept></alias>
+    </fontconfig>
+  '';
 
   i18n.defaultLocale = lib.mkDefault "en_AU.UTF-8";
   time.timeZone = lib.mkDefault "Australia/Perth";

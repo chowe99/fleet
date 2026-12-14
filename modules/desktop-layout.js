@@ -1,6 +1,6 @@
 // Windows-style Plasma layout, applied the first time each user logs in:
 // one bottom taskbar with a start menu, pinned apps, tray, clock and a
-// show-desktop button.
+// show-desktop button. The start menu also pins the getting-started guide.
 var apps = ["firefox.desktop", "org.kde.dolphin.desktop", "writer.desktop", "calc.desktop", "impress.desktop"];
 
 var panel = new Panel();
@@ -10,7 +10,7 @@ panel.floating = false;
 
 var menu = panel.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];
-menu.writeConfig("favorites", apps);
+menu.writeConfig("favorites", apps.concat(["fleet-getting-started.desktop"]));
 menu.writeConfig("systemApplications", ["systemsettings.desktop", "org.kde.kinfocenter.desktop"]);
 
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
