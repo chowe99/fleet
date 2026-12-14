@@ -33,6 +33,16 @@ in
           enable = true;
           user = "alice";
         };
+        # Test-only: on a slow host the screen must not dim, switch off or lock while OCR reads it.
+        environment.etc."xdg/powerdevilrc".text = ''
+          [AC][Display]
+          DimDisplayWhenIdle=false
+          TurnOffDisplayWhenIdle=false
+        '';
+        environment.etc."xdg/kscreenlockerrc".text = ''
+          [Daemon]
+          Autolock=false
+        '';
       };
 
       testScript = ''
